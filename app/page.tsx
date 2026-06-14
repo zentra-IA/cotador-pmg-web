@@ -58,9 +58,7 @@ export default function CotadorPage() {
 
   const opcoesFiltradas = useMemo(() => {
     if (!item) return []
-
     const termo = busca.trim().toLowerCase()
-
     if (!termo) return item.opcoes
 
     return item.opcoes.filter((opcao) =>
@@ -99,7 +97,7 @@ export default function CotadorPage() {
         alert(data.erro || 'Erro ao carregar tabela')
       }
     } catch {
-      alert('Erro ao conectar com o servidor Python.')
+      alert('Erro ao conectar com o servidor.')
     } finally {
       setUploading(false)
     }
@@ -127,7 +125,7 @@ export default function CotadorPage() {
         alert(data.erro || 'Erro ao salvar cliente')
       }
     } catch {
-      alert('Erro ao conectar com o servidor Python.')
+      alert('Erro ao conectar com o servidor.')
     }
   }
 
@@ -178,7 +176,7 @@ export default function CotadorPage() {
       setItens(itensRecebidos)
       setModalAberto(true)
     } catch {
-      alert('Erro ao conectar com o servidor Python.')
+      alert('Erro ao conectar com o servidor.')
     } finally {
       setLoading(false)
     }
@@ -186,7 +184,6 @@ export default function CotadorPage() {
 
   async function finalizarCotacao(escolhasFinais?: Record<number, string>) {
     const mapa = escolhasFinais || escolhas
-
     const faltando = itens.filter((item) => !mapa[item.item_index])
 
     if (faltando.length > 0) {
@@ -220,7 +217,7 @@ export default function CotadorPage() {
       setModalAberto(false)
       carregarClientes()
     } catch {
-      setResultado('Erro ao conectar com o servidor Python.')
+      setResultado('Erro ao conectar com o servidor.')
     } finally {
       setLoading(false)
     }
@@ -252,14 +249,13 @@ export default function CotadorPage() {
     }
   }
 
-
   async function pesquisarNaTabelaGeral() {
     if (!item) return
 
     const termo = busca.trim()
 
     if (!termo) {
-      alert('Digite o produto que deseja pesquisar na tabela geral.')
+      alert('Digite o produto que deseja pesquisar.')
       return
     }
 
@@ -275,14 +271,14 @@ export default function CotadorPage() {
       const data = await req.json()
 
       if (!data.ok) {
-        alert(data.erro || 'Erro ao pesquisar na tabela geral.')
+        alert(data.erro || 'Erro ao pesquisar.')
         return
       }
 
       const novasOpcoes: OpcaoProduto[] = data.opcoes || []
 
       if (!novasOpcoes.length) {
-        alert('Nenhum produto encontrado na tabela geral.')
+        alert('Nenhum produto encontrado.')
         return
       }
 
@@ -292,7 +288,7 @@ export default function CotadorPage() {
             ? {
                 ...it,
                 opcoes: novasOpcoes,
-                linha_original: `${it.linha_original}  → pesquisa manual: ${termo}`,
+                linha_original: `${it.linha_original} → pesquisa manual: ${termo}`,
               }
             : it
         )
@@ -300,7 +296,7 @@ export default function CotadorPage() {
 
       setBusca('')
     } catch {
-      alert('Erro ao conectar com o servidor Python.')
+      alert('Erro ao conectar com o servidor.')
     } finally {
       setBuscandoGlobal(false)
     }
@@ -329,226 +325,243 @@ export default function CotadorPage() {
   }
 
   return (
-    <main className="min-h-screen bg-slate-950 text-white p-6">
-      <div className="bg-slate-900 border border-slate-800 rounded-2xl p-4 mb-4 flex items-center justify-between">
-        <div>
-          <h1 className="text-2xl font-bold">PMG Cotador IA</h1>
-          <p className="text-sm text-slate-400">Motor local inteligente com escolha manual de produtos</p>
-        </div>
+    <main className="min-h-screen bg-[#050816] text-white px-3 py-4 md:px-8 md:py-6 overflow-x-hidden">
+      <div className="mx-auto max-w-7xl space-y-4">
+        <header className="rounded-3xl border border-slate-800 bg-slate-900/80 p-4 md:p-6 shadow-2xl">
+          <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
+            <div>
+              <p className="text-xs uppercase tracking-[0.25em] text-blue-400">PMG Distribuidora</p>
+              <h1 className="mt-1 text-3xl font-black md:text-4xl">Cotador IA</h1>
+              <p className="mt-2 text-sm text-slate-400">
+                Gere cotações rápidas a partir da tabela PDF, CSV ou XLSX.
+              </p>
+            </div>
 
-        <div className="flex gap-3">
-          <input
-            id="uploadTabela"
-            type="file"
-            accept=".csv,.xlsx,.xls,.pdf"
-            className="hidden"
-            onChange={(e) => {
-              const file = e.target.files?.[0]
-              if (file) carregarTabela(file)
-            }}
-          />
+            <div className="grid grid-cols-2 gap-2 md:flex md:flex-wrap md:justify-end">
+              <input
+                id="uploadTabela"
+                type="file"
+                accept=".csv,.xlsx,.xls,.pdf"
+                className="hidden"
+                onChange={(e) => {
+                  const file = e.target.files?.[0]
+                  if (file) carregarTabela(file)
+                }}
+              />
 
-          <label
-            htmlFor="uploadTabela"
-            className="bg-blue-600 hover:bg-blue-700 px-4 py-2 rounded-xl cursor-pointer font-semibold"
-          >
-            {uploading ? 'Carregando...' : 'Carregar PDF/CSV/XLSX'}
-          </label>
-
-          <button
-            onClick={copiar}
-            className="bg-slate-700 hover:bg-slate-600 px-4 py-2 rounded-xl"
-          >
-            Copiar Cotação
-          </button>
-
-          <button
-            onClick={limpar}
-            className="bg-slate-700 hover:bg-slate-600 px-4 py-2 rounded-xl"
-          >
-            Limpar
-          </button>
-
-          <button
-            onClick={prepararCotacao}
-            disabled={loading}
-            className="bg-green-600 hover:bg-green-700 px-6 py-2 rounded-xl font-bold disabled:opacity-50"
-          >
-            {loading ? 'Preparando...' : 'GERAR'}
-          </button>
-        </div>
-      </div>
-
-      <div className="bg-slate-900 border border-slate-800 rounded-2xl p-4 mb-4 flex items-center gap-3">
-        <label className="text-sm text-slate-300">Cliente:</label>
-
-        <input
-          value={cliente}
-          onChange={(e) => setCliente(e.target.value)}
-          placeholder="Nome do cliente"
-          className="bg-slate-950 border border-slate-700 rounded-xl px-4 py-2 w-[300px]"
-        />
-
-        <button
-          onClick={salvarCliente}
-          className="bg-slate-700 hover:bg-slate-600 px-4 py-2 rounded-xl"
-        >
-          Salvar cliente
-        </button>
-
-        <select
-          value=""
-          onChange={(e) => setCliente(e.target.value)}
-          className="bg-slate-950 border border-slate-700 rounded-xl px-4 py-2"
-        >
-          <option value="">Salvas de clientes</option>
-          {clientes.map((item) => (
-            <option key={item} value={item}>
-              {item}
-            </option>
-          ))}
-        </select>
-      </div>
-
-      <div className="grid grid-cols-1 xl:grid-cols-2 gap-4">
-        <section className="bg-slate-900 border border-slate-800 rounded-2xl p-4">
-          <p className="text-sm text-slate-400 mb-3">
-            Pedido livre. Ex: 5 peças de muçarela scala | azeitona sem caroço | requeijão três marias
-          </p>
-
-          <textarea
-            value={pedido}
-            onChange={(e) => setPedido(e.target.value)}
-            placeholder="Digite ou cole o pedido aqui..."
-            className="w-full h-[500px] bg-slate-950 border border-slate-700 rounded-xl p-4 outline-none resize-none"
-          />
-        </section>
-
-        <section className="bg-slate-900 border border-slate-800 rounded-2xl p-4">
-          <div className="flex items-center justify-between mb-3">
-            <p className="text-sm text-slate-400">
-              {view === 'cliente'
-                ? 'Cotação simples para o cliente'
-                : 'Visão interna'}
-            </p>
-
-            <div className="flex gap-2">
-              <button
-                onClick={() => setView('cliente')}
-                className={`px-3 py-2 rounded-xl text-sm ${
-                  view === 'cliente' ? 'bg-blue-600' : 'bg-slate-700'
-                }`}
+              <label
+                htmlFor="uploadTabela"
+                className="rounded-2xl bg-blue-600 px-4 py-3 text-center text-sm font-bold shadow-lg shadow-blue-950/40 active:scale-95 md:min-w-[150px]"
               >
-                Visão cliente
+                {uploading ? 'Carregando...' : 'Carregar tabela'}
+              </label>
+
+              <button
+                onClick={copiar}
+                className="rounded-2xl bg-slate-700 px-4 py-3 text-sm font-semibold active:scale-95"
+              >
+                Copiar
               </button>
 
               <button
-                onClick={() => setView('interno')}
-                className={`px-3 py-2 rounded-xl text-sm ${
-                  view === 'interno' ? 'bg-blue-600' : 'bg-slate-700'
-                }`}
+                onClick={limpar}
+                className="rounded-2xl bg-slate-700 px-4 py-3 text-sm font-semibold active:scale-95"
               >
-                Visão interna
+                Limpar
+              </button>
+
+              <button
+                onClick={prepararCotacao}
+                disabled={loading}
+                className="col-span-2 rounded-2xl bg-green-600 px-5 py-3 text-sm font-black shadow-lg shadow-green-950/40 active:scale-95 disabled:opacity-50 md:col-span-1"
+              >
+                {loading ? 'Gerando...' : 'GERAR'}
               </button>
             </div>
           </div>
+        </header>
 
-          <pre className="w-full h-[500px] bg-slate-950 border border-slate-700 rounded-xl p-4 whitespace-pre-wrap overflow-auto text-sm">
-            {view === 'cliente' ? resultado : interno}
-          </pre>
+        <section className="rounded-3xl border border-slate-800 bg-slate-900/80 p-4 shadow-xl">
+          <div className="flex flex-col gap-3 md:flex-row md:items-center">
+            <label className="text-sm font-medium text-slate-300">Cliente</label>
+
+            <input
+              value={cliente}
+              onChange={(e) => setCliente(e.target.value)}
+              placeholder="Nome do cliente"
+              className="w-full rounded-2xl border border-slate-700 bg-slate-950 px-4 py-3 outline-none focus:border-blue-500 md:max-w-sm"
+            />
+
+            <button
+              onClick={salvarCliente}
+              className="rounded-2xl bg-slate-700 px-4 py-3 text-sm font-semibold active:scale-95"
+            >
+              Salvar cliente
+            </button>
+
+            <select
+              value=""
+              onChange={(e) => setCliente(e.target.value)}
+              className="w-full rounded-2xl border border-slate-700 bg-slate-950 px-4 py-3 outline-none md:max-w-xs"
+            >
+              <option value="">Clientes salvos</option>
+              {clientes.map((item) => (
+                <option key={item} value={item}>
+                  {item}
+                </option>
+              ))}
+            </select>
+          </div>
         </section>
-      </div>
 
-      <div className="bg-slate-900 border border-slate-800 rounded-2xl p-4 mt-4 text-sm text-slate-400">
-        Novo fluxo: o sistema sempre mostra opções para você escolher antes de gerar a cotação final.
-      </div>
+        <section className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+          <div className="rounded-3xl border border-slate-800 bg-slate-900/80 p-4 shadow-xl">
+            <div className="mb-3">
+              <h2 className="text-lg font-bold">Pedido</h2>
+              <p className="text-xs text-slate-400">
+                Ex: 5 peças de muçarela scala, azeitona sem caroço, requeijão três marias.
+              </p>
+            </div>
 
-      {modalAberto && item && (
-        <div className="fixed inset-0 bg-black/70 z-50 flex items-center justify-center p-6">
-          <div className="bg-slate-900 border border-slate-700 rounded-2xl w-full max-w-5xl max-h-[90vh] overflow-hidden">
-            <div className="p-5 border-b border-slate-800 flex items-center justify-between">
+            <textarea
+              value={pedido}
+              onChange={(e) => setPedido(e.target.value)}
+              placeholder="Digite ou cole o pedido aqui..."
+              className="h-[360px] w-full resize-none rounded-2xl border border-slate-700 bg-slate-950 p-4 text-base outline-none focus:border-blue-500 md:h-[520px]"
+            />
+          </div>
+
+          <div className="rounded-3xl border border-slate-800 bg-slate-900/80 p-4 shadow-xl">
+            <div className="mb-3 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
               <div>
-                <h2 className="text-xl font-bold">Escolha o produto</h2>
-                <p className="text-sm text-slate-400">
-                  Item {itemAtual + 1} de {itens.length}: {item.linha_original}
+                <h2 className="text-lg font-bold">Resultado</h2>
+                <p className="text-xs text-slate-400">
+                  {view === 'cliente' ? 'Texto para enviar ao cliente' : 'Visão interna da cotação'}
                 </p>
               </div>
 
-              <button
-                onClick={() => setModalAberto(false)}
-                className="bg-slate-700 hover:bg-slate-600 px-4 py-2 rounded-xl"
-              >
-                Fechar
-              </button>
+              <div className="grid grid-cols-2 gap-2">
+                <button
+                  onClick={() => setView('cliente')}
+                  className={`rounded-xl px-3 py-2 text-xs font-bold ${
+                    view === 'cliente' ? 'bg-blue-600' : 'bg-slate-700'
+                  }`}
+                >
+                  Cliente
+                </button>
+
+                <button
+                  onClick={() => setView('interno')}
+                  className={`rounded-xl px-3 py-2 text-xs font-bold ${
+                    view === 'interno' ? 'bg-blue-600' : 'bg-slate-700'
+                  }`}
+                >
+                  Interna
+                </button>
+              </div>
             </div>
 
-            <div className="p-5 border-b border-slate-800 flex gap-3">
+            <pre className="h-[360px] w-full overflow-auto whitespace-pre-wrap rounded-2xl border border-slate-700 bg-slate-950 p-4 text-sm leading-relaxed md:h-[520px]">
+              {view === 'cliente' ? resultado : interno}
+            </pre>
+          </div>
+        </section>
+
+        <footer className="rounded-2xl border border-slate-800 bg-slate-900/70 p-3 text-xs text-slate-400">
+          Primeiro carregue a tabela. Depois digite o pedido e clique em GERAR.
+        </footer>
+      </div>
+
+      {modalAberto && item && (
+        <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/75 p-2 md:items-center md:p-6">
+          <div className="max-h-[92vh] w-full max-w-5xl overflow-hidden rounded-3xl border border-slate-700 bg-slate-900 shadow-2xl">
+            <div className="border-b border-slate-800 p-4 md:p-5">
+              <div className="flex items-start justify-between gap-3">
+                <div>
+                  <h2 className="text-xl font-black">Escolha o produto</h2>
+                  <p className="mt-1 text-sm text-slate-400">
+                    Item {itemAtual + 1} de {itens.length}: {item.linha_original}
+                  </p>
+                </div>
+
+                <button
+                  onClick={() => setModalAberto(false)}
+                  className="rounded-xl bg-slate-700 px-4 py-2 text-sm"
+                >
+                  Fechar
+                </button>
+              </div>
+            </div>
+
+            <div className="grid gap-2 border-b border-slate-800 p-4 md:flex md:p-5">
               <input
                 value={busca}
                 onChange={(e) => setBusca(e.target.value)}
                 onKeyDown={(e) => {
-                  if (e.key === 'Enter') {
-                    pesquisarNaTabelaGeral()
-                  }
+                  if (e.key === 'Enter') pesquisarNaTabelaGeral()
                 }}
-                placeholder="Digite outro produto para pesquisar na tabela geral. Ex: ovo, farinha panko, atum..."
-                className="flex-1 bg-slate-950 border border-slate-700 rounded-xl px-4 py-3"
+                placeholder="Pesquisar outro produto..."
+                className="w-full rounded-2xl border border-slate-700 bg-slate-950 px-4 py-3 outline-none"
               />
 
               <button
                 onClick={pesquisarNaTabelaGeral}
                 disabled={buscandoGlobal}
-                className="bg-green-600 hover:bg-green-700 px-4 py-2 rounded-xl disabled:opacity-40"
+                className="rounded-2xl bg-green-600 px-4 py-3 text-sm font-bold disabled:opacity-40"
               >
-                {buscandoGlobal ? 'Pesquisando...' : 'Pesquisar geral'}
+                {buscandoGlobal ? 'Pesquisando...' : 'Pesquisar'}
               </button>
 
               <button
                 onClick={voltarItem}
                 disabled={itemAtual === 0}
-                className="bg-slate-700 hover:bg-slate-600 px-4 py-2 rounded-xl disabled:opacity-40"
+                className="rounded-2xl bg-slate-700 px-4 py-3 text-sm font-bold disabled:opacity-40"
               >
-                Voltar item
+                Voltar
               </button>
             </div>
 
-            <div className="p-5 overflow-auto max-h-[60vh] space-y-4">
+            <div className="max-h-[62vh] space-y-3 overflow-auto p-4 md:p-5">
               {opcoesFiltradas.length === 0 && (
-                <div className="bg-red-950/40 border border-red-800 rounded-xl p-4 text-red-200">
-                  Nenhuma opção encontrada nas opções atuais. Digite outro termo acima e clique em “Pesquisar geral” para buscar na tabela inteira.
+                <div className="rounded-2xl border border-red-800 bg-red-950/40 p-4 text-red-200">
+                  Nenhuma opção encontrada. Pesquise outro termo.
                 </div>
               )}
 
               {opcoesFiltradas.map((opcao) => (
                 <div
                   key={`${opcao.index}-${opcao.produto}`}
-                  className="bg-slate-950 border border-slate-800 rounded-2xl p-4 flex items-start justify-between gap-4"
+                  className="rounded-2xl border border-slate-800 bg-slate-950 p-4"
                 >
-                  <div>
-                    <h3 className="font-bold text-lg">{opcao.index + 1}. {opcao.produto}</h3>
+                  <div className="flex flex-col gap-4 md:flex-row md:items-start md:justify-between">
+                    <div>
+                      <h3 className="text-base font-black md:text-lg">
+                        {opcao.index + 1}. {opcao.produto}
+                      </h3>
 
-                    <p className="text-sm text-slate-400 mt-1">
-                      Código: {opcao.cod || '-'} | Vendido por: {opcao.vend_por || '-'}
-                    </p>
+                      <p className="mt-1 text-sm text-slate-400">
+                        Código: {opcao.cod || '-'} | Vendido por: {opcao.vend_por || '-'}
+                      </p>
 
-                    <div className="flex flex-wrap gap-2 mt-3">
-                      {opcao.precos.map((preco) => (
-                        <span
-                          key={`${opcao.produto}-${preco.label}`}
-                          className="bg-slate-800 border border-slate-700 px-3 py-1 rounded-lg text-sm"
-                        >
-                          {preco.label}: {preco.valor}
-                        </span>
-                      ))}
+                      <div className="mt-3 flex flex-wrap gap-2">
+                        {opcao.precos.map((preco) => (
+                          <span
+                            key={`${opcao.produto}-${preco.label}`}
+                            className="rounded-lg border border-slate-700 bg-slate-800 px-3 py-1 text-xs"
+                          >
+                            {preco.label}: {preco.valor}
+                          </span>
+                        ))}
+                      </div>
                     </div>
-                  </div>
 
-                  <button
-                    onClick={() => escolherProduto(opcao.produto)}
-                    className="bg-blue-600 hover:bg-blue-700 px-5 py-3 rounded-xl font-semibold whitespace-nowrap"
-                  >
-                    Escolher
-                  </button>
+                    <button
+                      onClick={() => escolherProduto(opcao.produto)}
+                      className="w-full rounded-2xl bg-blue-600 px-5 py-3 font-bold md:w-auto"
+                    >
+                      Escolher
+                    </button>
+                  </div>
                 </div>
               ))}
             </div>
